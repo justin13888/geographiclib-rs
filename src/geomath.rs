@@ -7,12 +7,12 @@ pub const DIGITS: u64 = 53;
 
 // Square
 pub fn sq(x: f64) -> f64 {
-    x.powi(2)
+    x * x
 }
 
 // Normalize a two-vector
 pub fn norm(x: &mut f64, y: &mut f64) {
-    let r = x.hypot(*y);
+    let r = libm::hypot(*x, *y);
     *x /= r;
     *y /= r;
 }
@@ -119,7 +119,7 @@ pub fn sincosd(x: f64) -> (f64, f64) {
 
     r = r.to_radians();
 
-    let (mut sinx, mut cosx) = r.sin_cos();
+    let (mut sinx, mut cosx) = libm::sincos(r);
 
     (sinx, cosx) = match q as u32 & 3 {
         0 => (sinx, cosx),
@@ -151,7 +151,7 @@ pub fn atan2d(mut y: f64, mut x: f64) -> f64 {
         q += 1;
         x = -x;
     }
-    let mut ang = y.atan2(x).to_degrees();
+    let mut ang = libm::atan2(y, x).to_degrees();
     match q {
         0 => {}
         1 => {
@@ -170,9 +170,9 @@ pub fn atan2d(mut y: f64, mut x: f64) -> f64 {
 
 pub fn eatanhe(x: f64, es: f64) -> f64 {
     if es > 0.0 {
-        es * (es * x).atanh()
+        es * libm::atanh(es * x)
     } else {
-        -es * (es * x).atan()
+        -es * libm::atan(es * x)
     }
 }
 
@@ -217,11 +217,11 @@ pub fn astroid(x: f64, y: f64) -> f64 {
         if disc >= 0.0 {
             let mut t3 = s + r3;
             t3 += if t3 < 0.0 { -disc.sqrt() } else { disc.sqrt() };
-            let t = t3.cbrt();
+            let t = libm::cbrt(t3);
             u += t + if t != 0.0 { r2 / t } else { 0.0 };
         } else {
-            let ang = (-disc).sqrt().atan2(-(s + r3));
-            u += 2.0 * r * (ang / 3.0).cos();
+            let ang = libm::atan2((-disc).sqrt(), -(s + r3));
+            u += 2.0 * r * libm::cos(ang / 3.0);
         }
         let v = (sq(u) + q).sqrt();
         let uv = if u < 0.0 { q / (v - u) } else { u + v };

@@ -107,7 +107,7 @@ impl GeodesicLine {
         cbet1 = tiny_.max(cbet1);
         let _dn1 = (1.0 + geod._ep2 * geomath::sq(sbet1)).sqrt();
         let _salp0 = salp1 * cbet1;
-        let _calp0 = calp1.hypot(salp1 * sbet1);
+        let _calp0 = libm::hypot(calp1, salp1 * sbet1);
         let mut _ssig1 = sbet1;
         let _somg1 = _salp0 * sbet1;
         let mut _csig1 = if sbet1 != 0.0 || calp1 != 0.0 {
@@ -129,8 +129,8 @@ impl GeodesicLine {
             _A1m1 = geomath::_A1m1f(eps);
             geomath::_C1f(eps, &mut _C1a);
             _B11 = geomath::sin_cos_series(true, _ssig1, _csig1, &_C1a);
-            let s = _B11.sin();
-            let c = _B11.cos();
+            let s = libm::sin(_B11);
+            let c = libm::cos(_B11);
             _stau1 = _ssig1 * c + _csig1 * s;
             _ctau1 = _csig1 * c - _ssig1 * s;
         }
@@ -287,8 +287,8 @@ impl GeodesicLine {
             // tau12 = s12_a12 / (self._b * (1 + self._A1m1))
             let tau12 = s12_a12 / (self._b * (1.0 + self._A1m1));
 
-            let s = tau12.sin();
-            let c = tau12.cos();
+            let s = libm::sin(tau12);
+            let c = libm::cos(tau12);
 
             B12 = -geomath::sin_cos_series(
                 true,
@@ -297,16 +297,16 @@ impl GeodesicLine {
                 &self._C1pa,
             );
             sig12 = tau12 - (B12 - self._B11);
-            ssig12 = sig12.sin();
-            csig12 = sig12.cos();
+            ssig12 = libm::sin(sig12);
+            csig12 = libm::cos(sig12);
             if self.f.abs() > 0.01 {
                 ssig2 = self._ssig1 * csig12 + self._csig1 * ssig12;
                 csig2 = self._csig1 * csig12 - self._ssig1 * ssig12;
                 B12 = geomath::sin_cos_series(true, ssig2, csig2, &self._C1a);
                 let serr = (1.0 + self._A1m1) * (sig12 + (B12 - self._B11)) - s12_a12 / self._b;
                 sig12 -= serr / (1.0 + self._k2 * geomath::sq(ssig2)).sqrt();
-                ssig12 = sig12.sin();
-                csig12 = sig12.cos();
+                ssig12 = libm::sin(sig12);
+                csig12 = libm::cos(sig12);
             }
         };
         ssig2 = self._ssig1 * csig12 + self._csig1 * ssig12;
@@ -320,7 +320,7 @@ impl GeodesicLine {
         }
 
         let sbet2 = self._calp0 * ssig2;
-        let mut cbet2 = self._salp0.hypot(self._calp0 * csig2);
+        let mut cbet2 = libm::hypot(self._salp0, self._calp0 * csig2);
         if cbet2 == 0.0 {
             cbet2 = self.tiny_;
             csig2 = self.tiny_;
@@ -339,11 +339,13 @@ impl GeodesicLine {
             let comg2 = csig2;
             let E = 1.0_f64.copysign(self._salp0);
             let omg12 = if outmask & caps::LONG_UNROLL != 0 {
-                E * (sig12 - (ssig2.atan2(csig2) - self._ssig1.atan2(self._csig1))
-                    + ((E * somg2).atan2(comg2) - (E * self._somg1).atan2(self._comg1)))
+                E * (sig12 - (libm::atan2(ssig2, csig2) - libm::atan2(self._ssig1, self._csig1))
+                    + (libm::atan2(E * somg2, comg2) - libm::atan2(E * self._somg1, self._comg1)))
             } else {
-                (somg2 * self._comg1 - comg2 * self._somg1)
-                    .atan2(comg2 * self._comg1 + somg2 * self._somg1)
+                libm::atan2(
+                    somg2 * self._comg1 - comg2 * self._somg1,
+                    comg2 * self._comg1 + somg2 * self._somg1,
+                )
             };
             let lam12 = omg12
                 + self._A3c
@@ -398,7 +400,7 @@ impl GeodesicLine {
                     });
                 calp12 = geomath::sq(self._salp0) + geomath::sq(self._calp0) * self._csig1 * csig2;
             }
-            S12 = self._c2 * salp12.atan2(calp12) + self._A4 * (B42 - self._B41);
+            S12 = self._c2 * libm::atan2(salp12, calp12) + self._A4 * (B42 - self._B41);
         }
         a12 = if arcmode { s12_a12 } else { sig12.to_degrees() };
         (a12, lat2, lon2, azi2, s12, m12, M12, M21, S12)
@@ -460,7 +462,7 @@ mod tests {
         let gl = GeodesicLine::new(&geod, 0.0, 0.0, 10.0, None, None, None);
         let res = gl._gen_position(false, 150.0, 3979);
         assert_eq!(res.0, 0.0013520059461334633);
-        assert_eq!(res.1, 0.0013359451088740494);
+        assert_eq!(res.1, 0.0013359451088740496);
         assert_eq!(res.2, 0.00023398621812867812);
         assert_eq!(res.3, 10.000000002727887);
         assert_eq!(res.4, 150.0);

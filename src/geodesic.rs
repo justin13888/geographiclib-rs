@@ -316,8 +316,8 @@ impl Geodesic {
             sbetm2 /= sbetm2 + geomath::sq(cbet1 + cbet2);
             dnm = (1.0 + self._ep2 * sbetm2).sqrt();
             let omg12 = lam12 / (self._f1 * dnm);
-            somg12 = omg12.sin();
-            comg12 = omg12.cos();
+            somg12 = libm::sin(omg12);
+            comg12 = libm::cos(omg12);
         } else {
             somg12 = slam12;
             comg12 = clam12;
@@ -331,7 +331,7 @@ impl Geodesic {
             sbet12a - cbet2 * sbet1 * geomath::sq(somg12) / (1.0 - comg12)
         };
 
-        let ssig12 = salp1.hypot(calp1);
+        let ssig12 = libm::hypot(salp1, calp1);
         let csig12 = sbet1 * sbet2 + cbet1 * cbet2 * comg12;
 
         if shortline && ssig12 < self._etol2 {
@@ -345,7 +345,7 @@ impl Geodesic {
                         1.0 - comg12
                     });
             geomath::norm(&mut salp2, &mut calp2);
-            sig12 = ssig12.atan2(csig12);
+            sig12 = libm::atan2(ssig12, csig12);
         } else if self._n.abs() > 0.1
             || csig12 >= 0.0
             || ssig12 >= 6.0 * self._n.abs() * PI * geomath::sq(cbet1)
@@ -355,7 +355,7 @@ impl Geodesic {
             let y: f64;
             let betscale: f64;
             let lamscale: f64;
-            let lam12x = (-slam12).atan2(-clam12);
+            let lam12x = libm::atan2(-slam12, -clam12);
             if self.f >= 0.0 {
                 let k2 = geomath::sq(sbet1) * self._ep2;
                 let eps = k2 / (2.0 * (1.0 + (1.0 + k2).sqrt()) + k2);
@@ -365,7 +365,7 @@ impl Geodesic {
                 y = sbet12a / betscale;
             } else {
                 let cbet12a = cbet2 * cbet1 - sbet2 * sbet1;
-                let bet12a = sbet12a.atan2(cbet12a);
+                let bet12a = libm::atan2(sbet12a, cbet12a);
                 let (_, m12b, m0, _, _) = self._Lengths(
                     self._n,
                     PI + bet12a,
@@ -406,8 +406,8 @@ impl Geodesic {
                     } else {
                         -y * (1.0 + k) / k
                     };
-                somg12 = omg12a.sin();
-                comg12 = -(omg12a.cos());
+                somg12 = libm::sin(omg12a);
+                comg12 = -libm::cos(omg12a);
                 salp1 = cbet2 * somg12;
                 calp1 = sbet12a - cbet2 * sbet1 * geomath::sq(somg12) / (1.0 - comg12);
             }
@@ -444,7 +444,7 @@ impl Geodesic {
             calp1 = -self.tiny_;
         }
         let salp0 = salp1 * cbet1;
-        let calp0 = calp1.hypot(salp1 * sbet1);
+        let calp0 = libm::hypot(calp1, salp1 * sbet1);
 
         let mut ssig1 = sbet1;
         let somg1 = salp0 * sbet1;
@@ -471,10 +471,16 @@ impl Geodesic {
         let comg2 = calp2 * cbet2;
         geomath::norm(&mut ssig2, &mut csig2);
 
-        let sig12 = ((csig1 * ssig2 - ssig1 * csig2).max(0.0)).atan2(csig1 * csig2 + ssig1 * ssig2);
+        let sig12 = libm::atan2(
+            (csig1 * ssig2 - ssig1 * csig2).max(0.0),
+            csig1 * csig2 + ssig1 * ssig2,
+        );
         let somg12 = (comg1 * somg2 - somg1 * comg2).max(0.0);
         let comg12 = comg1 * comg2 + somg1 * somg2;
-        let eta = (somg12 * clam120 - comg12 * slam120).atan2(comg12 * clam120 + somg12 * slam120);
+        let eta = libm::atan2(
+            somg12 * clam120 - comg12 * slam120,
+            comg12 * clam120 + somg12 * slam120,
+        );
 
         let k2 = geomath::sq(calp0) * self._ep2;
         let eps = k2 / (2.0 * (1.0 + (1.0 + k2).sqrt()) + k2);
@@ -637,7 +643,10 @@ impl Geodesic {
             ssig2 = sbet2;
             csig2 = calp2 * cbet2;
 
-            sig12 = ((csig1 * ssig2 - ssig1 * csig2).max(0.0)).atan2(csig1 * csig2 + ssig1 * ssig2);
+            sig12 = libm::atan2(
+                (csig1 * ssig2 - ssig1 * csig2).max(0.0),
+                csig1 * csig2 + ssig1 * ssig2,
+            );
             let res = self._Lengths(
                 self._n,
                 sig12,
@@ -686,10 +695,10 @@ impl Geodesic {
             s12x = self.a * lam12;
             sig12 = lam12 / self._f1;
             omg12 = lam12 / self._f1;
-            m12x = self._b * sig12.sin();
+            m12x = self._b * libm::sin(sig12);
             if outmask & caps::GEODESICSCALE != 0 {
-                M12 = sig12.cos();
-                M21 = sig12.cos();
+                M12 = libm::cos(sig12);
+                M21 = libm::cos(sig12);
             }
             a12 = lon12 / self._f1;
         } else if !meridian {
@@ -705,10 +714,10 @@ impl Geodesic {
 
             if sig12 >= 0.0 {
                 s12x = sig12 * self._b * dnm;
-                m12x = geomath::sq(dnm) * self._b * (sig12 / dnm).sin();
+                m12x = geomath::sq(dnm) * self._b * libm::sin(sig12 / dnm);
                 if outmask & caps::GEODESICSCALE != 0 {
-                    M12 = (sig12 / dnm).cos();
-                    M21 = (sig12 / dnm).cos();
+                    M12 = libm::cos(sig12 / dnm);
+                    M21 = libm::cos(sig12 / dnm);
                 }
                 a12 = sig12.to_degrees();
                 omg12 = lam12 / (self._f1 * dnm);
@@ -764,8 +773,8 @@ impl Geodesic {
                     }
                     if numit < self.maxit1_ && dv > 0.0 {
                         let dalp1 = -v / dv;
-                        let sdalp1 = dalp1.sin();
-                        let cdalp1 = dalp1.cos();
+                        let sdalp1 = libm::sin(dalp1);
+                        let cdalp1 = libm::cos(dalp1);
                         let nsalp1 = salp1 * cdalp1 + calp1 * sdalp1;
                         if nsalp1 > 0.0 && dalp1.abs() < PI {
                             calp1 = calp1 * cdalp1 - salp1 * sdalp1;
@@ -802,8 +811,8 @@ impl Geodesic {
                 s12x *= self._b;
                 a12 = sig12.to_degrees();
                 if outmask & caps::AREA != 0 {
-                    let sdomg12 = domg12.sin();
-                    let cdomg12 = domg12.cos();
+                    let sdomg12 = libm::sin(domg12);
+                    let cdomg12 = libm::cos(domg12);
                     somg12 = slam12 * cdomg12 - clam12 * sdomg12;
                     comg12 = clam12 * cdomg12 + slam12 * sdomg12;
                 }
@@ -817,7 +826,7 @@ impl Geodesic {
         }
         if outmask & caps::AREA != 0 {
             let salp0 = salp1 * cbet1;
-            let calp0 = calp1.hypot(salp1 * sbet1);
+            let calp0 = libm::hypot(calp1, salp1 * sbet1);
             if calp0 != 0.0 && salp0 != 0.0 {
                 ssig1 = sbet1;
                 csig1 = calp1 * cbet1;
@@ -838,8 +847,8 @@ impl Geodesic {
             }
 
             if !meridian && somg12 > 1.0 {
-                somg12 = omg12.sin();
-                comg12 = omg12.cos();
+                somg12 = libm::sin(omg12);
+                comg12 = libm::cos(omg12);
             }
 
             // We're diverging from Karney's implementation here
@@ -850,8 +859,10 @@ impl Geodesic {
                 let dbet1 = 1.0 + cbet1;
                 let dbet2 = 1.0 + cbet2;
                 alp12 = 2.0
-                    * (somg12 * (sbet1 * dbet2 + sbet2 * dbet1))
-                        .atan2(domg12 * (sbet1 * sbet2 + dbet1 * dbet2));
+                    * libm::atan2(
+                        somg12 * (sbet1 * dbet2 + sbet2 * dbet1),
+                        domg12 * (sbet1 * sbet2 + dbet1 * dbet2),
+                    );
             } else {
                 let mut salp12 = salp2 * calp1 - calp2 * salp1;
                 let mut calp12 = calp2 * calp1 + salp2 * salp1;
@@ -860,7 +871,7 @@ impl Geodesic {
                     salp12 = self.tiny_ * calp1;
                     calp12 = -1.0;
                 }
-                alp12 = salp12.atan2(calp12);
+                alp12 = libm::atan2(salp12, calp12);
             }
             S12 += self._c2 * alp12;
             S12 *= swapp * lonsign * latsign;
@@ -1583,7 +1594,7 @@ mod tests {
         let geod = Geodesic::wgs84();
         let (_a12, s12, _azi1, _azi2, _m12, _M12, _M21, _S12) =
             geod._gen_inverse_azi(0.0, 0.0, 1.0, 1.0, caps::STANDARD);
-        assert_eq!(s12, 156899.56829134026);
+        assert_eq!(s12, 156899.56829134029);
 
         // Test inverse
         for (lat1, lon1, azi1, lat2, lon2, azi2, s12, a12, m12, M12, M21, S12) in TESTCASES.iter() {
@@ -1677,8 +1688,8 @@ mod tests {
     fn test_geninverse() {
         let geod = Geodesic::wgs84();
         let res = geod._gen_inverse(0.0, 0.0, 1.0, 1.0, caps::STANDARD);
-        assert_eq!(res.0, 1.4141938478710363);
-        assert_eq!(res.1, 156899.56829134026);
+        assert_eq!(res.0, 1.4141938478710365);
+        assert_eq!(res.1, 156899.56829134029);
         assert_eq!(res.2, 0.7094236375834774);
         assert_eq!(res.3, 0.7047823085448635);
         assert_eq!(res.4, 0.7095309793242709);
@@ -1803,16 +1814,16 @@ mod tests {
                 3.3399223952510497e-18,
             ],
         );
-        assert_eq!(res2.0, 6.046459990680098e-17);
+        assert_eq!(res2.0, 6.045104737964491e-17);
         assert_eq!(res2.1, 0.7094236375834774);
         assert_eq!(res2.2, 0.7047823085448635);
-        assert_eq!(res2.3, 0.024682338906797385);
+        assert_eq!(res2.3, 0.02468233890679739);
         assert_eq!(res2.4, -0.02467983282954624);
         assert_eq!(res2.5, 0.9996954065371639);
         assert_eq!(res2.6, -0.0);
         assert_eq!(res2.7, 1.0);
         assert_relative_eq!(res2.8, 0.0008355096040059597, epsilon = 1e-18);
-        assert_eq!(res2.9, -5.870849152149326e-05);
+        assert_eq!(res2.9, -5.8708491521493273e-05);
         assert_eq!(res2.10, 0.03490027216297455);
     }
 
