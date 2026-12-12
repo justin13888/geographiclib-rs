@@ -1,9 +1,9 @@
 #![allow(non_snake_case)]
 #![allow(clippy::excessive_precision)]
 
-use crate::geodesic_capability as caps;
-use crate::geodesic_line;
-use crate::geomath;
+use super::geodesic_capability as caps;
+use super::geodesic_line;
+use super::geomath;
 use std::sync;
 
 use std::f64::consts::{FRAC_1_SQRT_2, PI};
@@ -948,7 +948,11 @@ impl Geodesic {
 ///  shortest path. (For a prolate ellipsoid, an additional condition is
 ///  necessary for a shortest path: the longitudinal extent must not
 ///  exceed of 180°.)
-/// ```rust
+/// The crate docs compile and run this example; it is `ignore` here so the
+/// module can be mounted into another crate, whose doctests cannot name
+/// `geographiclib_rs`.
+///
+/// ```rust,ignore
 /// // Example, determine the point 10000 km NE of JFK:
 /// use geographiclib_rs::{Geodesic, DirectGeodesic};
 ///
@@ -1121,7 +1125,11 @@ impl DirectGeodesic<(f64, f64, f64, f64, f64, f64, f64, f64)> for Geodesic {
 /// but does occur for very eccentric ellipsoids), then the bisection method
 /// is used to refine the solution.
 ///
-/// ```rust
+/// The crate docs compile and run this example; it is `ignore` here so the
+/// module can be mounted into another crate, whose doctests cannot name
+/// `geographiclib_rs`.
+///
+/// ```rust,ignore
 /// // Example, determine the distance between two points
 /// use geographiclib_rs::{Geodesic, InverseGeodesic};
 ///
@@ -1299,8 +1307,8 @@ impl InverseGeodesic<(f64, f64, f64, f64, f64, f64, f64, f64)> for Geodesic {
 
 #[cfg(test)]
 mod tests {
+    use super::geodesic_line::GeodesicLine;
     use super::*;
-    use crate::geodesic_line::GeodesicLine;
     use approx::assert_relative_eq;
     use std::io::BufRead;
 
@@ -2617,9 +2625,15 @@ mod tests {
     where
         T: Fn(usize, &(f64, f64, f64, f64, f64, f64, f64, f64, f64, f64)),
     {
-        let dir_base = std::env::current_dir().expect("Failed to determine current directory");
-        let path_base = dir_base.as_path();
-        let pathbuf = std::path::Path::new(path_base).join(path);
+        // Resolve the fixture against this source file rather than the working
+        // directory, so the tests also find it when the sources are mounted as
+        // a module of another crate. `file!()` is relative to the directory the
+        // tests run in (the package root), and this file is `src/geodesic.rs`.
+        let crate_root = std::path::Path::new(file!())
+            .parent()
+            .and_then(std::path::Path::parent)
+            .expect("Failed to determine the crate root from file!()");
+        let pathbuf = crate_root.join(path);
         let path = pathbuf.as_path();
         let file = match std::fs::File::open(path) {
             Ok(val) => val,

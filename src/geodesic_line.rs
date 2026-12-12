@@ -1,8 +1,8 @@
 #![allow(non_snake_case)]
 
-use crate::geodesic::{self, CARR_SIZE, GEODESIC_ORDER};
-use crate::geodesic_capability as caps;
-use crate::geomath;
+use super::geodesic::{self, CARR_SIZE, GEODESIC_ORDER};
+use super::geodesic_capability as caps;
+use super::geomath;
 use std::collections::HashMap;
 
 /// A geodesic line.
@@ -239,7 +239,12 @@ impl GeodesicLine {
     ///  - S12 area under the geodesic (meters<sup>2</sup>)
     ///
     /// # Example
-    /// ```rust
+    ///
+    /// The unit test `test_gen_position_doc_example` runs this example; it is
+    /// `ignore` here so the module can be mounted into another crate, whose
+    /// doctests cannot name `geographiclib_rs`.
+    ///
+    /// ```rust,ignore
     /// use geographiclib_rs::{Geodesic, GeodesicLine, geodesic_capability as caps};
     /// let g = Geodesic::wgs84();
     /// let outmask = caps::LATITUDE | caps::LONGITUDE | caps::AZIMUTH | caps::DISTANCE_IN;
@@ -455,6 +460,28 @@ impl GeodesicLine {
 mod tests {
     use super::*;
     use geodesic::Geodesic;
+
+    #[test]
+    fn test_gen_position_doc_example() {
+        let g = Geodesic::wgs84();
+        let outmask = caps::LATITUDE | caps::LONGITUDE | caps::AZIMUTH | caps::DISTANCE_IN;
+        let line = GeodesicLine::new(
+            &g,
+            -11.95887,
+            -116.94513,
+            92.712619830452549,
+            Some(outmask),
+            None,
+            None,
+        );
+        let (_, lat2, lon2, azi2, _, _, _, _, _) =
+            line._gen_position(false, 13834722.5801401374, outmask);
+
+        use approx::assert_relative_eq;
+        assert_relative_eq!(lat2, 4.57352, epsilon = 1e-13);
+        assert_relative_eq!(lon2, 7.16501, epsilon = 1e-13);
+        assert_relative_eq!(azi2, 78.64960934409585, epsilon = 1e-13);
+    }
 
     #[test]
     fn test_gen_position() {

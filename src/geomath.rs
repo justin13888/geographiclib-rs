@@ -1,7 +1,7 @@
 #![allow(non_snake_case)]
 #![allow(clippy::excessive_precision)]
 
-use crate::geodesic::{CARR_SIZE, GEODESIC_ORDER};
+use super::geodesic::{CARR_SIZE, GEODESIC_ORDER};
 
 pub const DIGITS: u64 = 53;
 
